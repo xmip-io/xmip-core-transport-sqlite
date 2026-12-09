@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository = "https://github.com/xmip-io/xmip-core-transport-sqlite"
-description = "SQLite transport: a database file as a queue — a send inserts a row, a receive takes and marks the oldest unclaimed rows in one transaction, and the row is the claim. A xmip-core-transport technology."
+description = "SQLite transport: a database file as a queue — a send inserts a row, a receive takes the oldest unclaimed rows and claims the accepted ones in one transaction, and the row is the claim. A xmip-core-transport technology."
 publish.workspace = true
 
 [lib]

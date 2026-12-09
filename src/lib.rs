@@ -146,15 +146,16 @@ impl SqliteTransport {
     pub fn take(&self, most: usize) -> Result<Vec<Arrived>> {
         let connection = self.open()?;
         let rows = {
-            let (sql, filter): (&str, Vec<&str>) = match &self.only {
-                Some(target) => (UNCLAIMED_TARGET, vec![target.as_str()]),
-                None => (UNCLAIMED_ALL, Vec::new()),
+            let sql = match self.only {
+                Some(_) => UNCLAIMED_TARGET,
+                None => UNCLAIMED_ALL,
             };
             let mut statement = connection
                 .prepare(sql)
                 .map_err(|error| engine_error(&error))?;
+            // The target, where there is one, is the one parameter.
             statement
-                .query_map(rusqlite::params_from_iter(filter), |row| {
+                .query_map(rusqlite::params_from_iter(self.only.as_deref()), |row| {
                     Ok((row.get::<_, i64>(0)?, row.get::<_, Vec<u8>>(1)?))
                 })
                 .map_err(|error| engine_error(&error))?
@@ -309,6 +310,7 @@ pub fn engine_error(error: &rusqlite::Error) -> TransportError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::assert_matches;
     use std::io::Read as _;
     use transport::payload::edge_payloads;
     use xcore::settings::Applies;
@@ -486,7 +488,7 @@ mod tests {
         let (_folder, dir) = scratch("edges");
         let pair = SqliteTransport::loopback(&dir);
         for (name, payload) in edge_payloads() {
-            assert!(pair.refuses(&payload).is_none(), "{name}");
+            assert_matches!(pair.refuses(&payload), None, "{name}");
             let arrived = pair.round(&payload).expect(name);
             assert_eq!(arrived.bytes, payload, "{name}");
         }
