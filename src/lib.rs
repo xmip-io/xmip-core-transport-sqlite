@@ -70,7 +70,9 @@ const UNCLAIMED_ALL: &str = "SELECT id, payload FROM xmip_transport WHERE claime
 const UNCLAIMED_TARGET: &str =
     "SELECT id, payload FROM xmip_transport WHERE claimed = 0 AND target = ?1 ORDER BY id";
 
+/// A Location over one SQLite database file, its table the queue.
 #[cfg(feature = "default")]
+#[derive(Debug)]
 pub struct SqliteTransport {
     path: PathBuf,
     only: Option<String>,
