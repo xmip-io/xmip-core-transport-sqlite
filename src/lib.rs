@@ -313,9 +313,9 @@ mod tests {
 
     #[test]
     fn sqlite_declares_its_settings_and_reads_through_them() {
-        use xcore::settings::Given;
-        assert_eq!(SqliteTransport::SETTINGS.problems(), Vec::<String>::new());
-        let given = [("target".to_string(), Given::Text("orders".to_string()))];
+        use xcore::settings::given;
+        SqliteTransport::SETTINGS.assert_sound();
+        let given = [given("target", "orders")];
         let built = <SqliteTransport as Configured>::open("queue.sqlite", Applies::Receive, &given)
             .expect("configured");
         assert_eq!(built.path(), Path::new("queue.sqlite"));
