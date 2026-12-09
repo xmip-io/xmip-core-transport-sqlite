@@ -145,7 +145,7 @@ impl SqliteTransport {
     /// not.
     pub fn take(&self, most: usize) -> Result<Vec<Arrived>> {
         let connection = self.open()?;
-        let rows = {
+        let mut rows = {
             let sql = match self.only {
                 Some(_) => UNCLAIMED_TARGET,
                 None => UNCLAIMED_ALL,
@@ -162,9 +162,11 @@ impl SqliteTransport {
                 .collect::<std::result::Result<Vec<_>, _>>()
                 .map_err(|error| engine_error(&error))?
         };
+        // The first `most`, kept in the vector they were read into.
+        rows.truncate(most);
         Ok(receipt::arrivals(
             connection,
-            rows.into_iter().take(most).collect(),
+            rows,
             &self.refused,
             &self.origin(),
         ))
