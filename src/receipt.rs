@@ -15,6 +15,8 @@
 //! unclaimed for the next receive. A row whose verdict never comes is not
 //! claimed.
 
+use std::fmt::NumBuffer;
+
 use rusqlite::Connection;
 use transport::Arrived;
 use transport::Refused;
@@ -59,9 +61,19 @@ pub fn arrivals(
         .zip(acknowledgements)
         .map(|((id, payload), acknowledgement)| {
             let told = refused.remembering(id, stamp(&payload), acknowledgement);
-            Arrived::whole(format!("{origin}{id}"), payload, told).detected()
+            Arrived::whole(origin_of(origin, id), payload, told).detected()
         })
         .collect()
+}
+
+/// `origin` and the row's `id` after it, in one allocation of their length.
+fn origin_of(origin: &str, id: i64) -> String {
+    let mut number = NumBuffer::new();
+    let id = id.format_into(&mut number);
+    let mut at = String::with_capacity(origin.len().saturating_add(id.len()));
+    at.push_str(origin);
+    at.push_str(id);
+    at
 }
 
 /// Claim `consumed` in one transaction.

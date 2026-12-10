@@ -51,8 +51,9 @@ impl RowClaim {
                 self.path.display()
             )));
         }
-        row.parse()
-            .map_err(|_| TransportError::permanent(format!("{address} does not name a row")))
+        row.parse().map_err(|error| {
+            TransportError::permanent(format!("{address} does not name a row: {error}"))
+        })
     }
 }
 
@@ -94,6 +95,7 @@ impl ResourceClaim for RowClaim {
 mod tests {
     use super::*;
     use crate::SqliteTransport;
+    use std::assert_matches;
     use transport::Transport;
 
     /// A folder of the test's own, and a directory in it not made yet.
@@ -132,9 +134,13 @@ mod tests {
         queue.send("orders", b"order").expect("sending");
         let claim = RowClaim::new(queue.path());
         let other = Artifact::new("sqlite:///elsewhere/inbox.sqlite?row=1");
-        assert!(claim.is_available(&other).is_err());
-        assert!(claim.claim(&Artifact::new("sqlite:///x")).is_err());
+        assert_matches!(claim.is_available(&other), Err(_), "another file");
+        assert_matches!(
+            claim.claim(&Artifact::new("sqlite:///x")),
+            Err(_),
+            "no row named"
+        );
         let missing = Artifact::new(format!("{}99", queue.origin()));
-        assert!(claim.claim(&missing).is_err(), "no such row");
+        assert_matches!(claim.claim(&missing), Err(_), "no such row");
     }
 }
