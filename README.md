@@ -2,9 +2,23 @@
 
 SQLite transport: a database file as a queue, one row one Stream. A Send Location inserts each Message as a row; a Receive Location reads the oldest unclaimed rows and marks each claimed once its receive cycle accepted it, the row being the claim. A technology of [xmip-core-transport](https://github.com/xmip-io/xmip-core-transport).
 
+## Sender recovery
+
+A keyed send commits its Stream and its Journey ID in one SQLite transaction.
+The first keyed send adds `xmip_delivery` to the destination database without
+changing the existing queue columns. No receipt can be inferred for older rows.
+Keep both tables together, including during backup and restore.
+
+If the sender dies before recording completion, a replacement can retry against
+the same database. The same key, target and bytes succeed without another row,
+even after a consumer claims the original. A conflict or missing original row
+fails the send. Separate Journeys carrying identical bytes remain separate
+deliveries. Unkeyed inserts still append every time. Separate database files
+have independent receipts.
+
 ## The queue
 
-A SQLite file is the queue two processes on one machine already share: a producer inserts, an integrator polls, and the file's own locking is the broker. Nothing is installed and nothing listens; the engine is compiled into the crate (`rusqlite`, bundled), and what is spoken is the Structured Query Language (SQL) to it. A Location's address is the file, `sqlite:///C:/queue/inbox.sqlite`. Its directory, the file and the one table, `xmip_transport` (`id`, `target`, `payload`, `claimed`), are made at the first send, and a receive of a file nobody has sent to finds nothing. An arrival's origin names the row, `sqlite:///C:/queue/inbox.sqlite?row=41`.
+A SQLite file is the queue two processes on one machine already share: a producer inserts, an integrator polls, and the file's own locking is the broker. Nothing is installed and nothing listens; the engine is compiled into the crate (`rusqlite`, bundled), and what is spoken is the Structured Query Language (SQL) to it. A Location's address is the file, `sqlite:///C:/queue/inbox.sqlite`. Its directory, the file and the queue table, `xmip_transport` (`id`, `target`, `payload`, `claimed`), are made at the first send, and a receive of a file nobody has sent to finds nothing. An arrival's origin names the row, `sqlite:///C:/queue/inbox.sqlite?row=41`.
 
 A send inserts the Message whole, a binary large object (BLOB), as one row, its `target` column the target the send names; a Send Location names its own address in this technology's terms (`Configured::own_target`), so its rows carry the file's path there (open problem 313). A Receive Location takes every unclaimed row, or those its `target` setting names. Nothing is deleted: a claimed row stays as the record of what passed (ADR-0040), and no ceiling holds a payload. The row is the artifact and `claimed` its claim (ADR-0024; `src/claim.rs`). A busy or locked file is worth retrying; a file that is not a database is refused for good.
 

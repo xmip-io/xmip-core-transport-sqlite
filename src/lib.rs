@@ -33,6 +33,8 @@ pub mod claim;
 #[cfg(feature = "declaration")]
 pub mod declaration;
 #[cfg(feature = "default")]
+mod delivery;
+#[cfg(feature = "default")]
 pub mod receipt;
 
 #[cfg(feature = "default")]
@@ -55,7 +57,7 @@ use transport::{Arrived, Configured, Directions, Transport};
 #[cfg(feature = "default")]
 use xcore::settings::{Read, Settings};
 
-/// The one table, created the first time the file is sent to.
+/// The queue table, created the first time the file is sent to.
 #[cfg(feature = "default")]
 pub const CREATE: &str = "CREATE TABLE IF NOT EXISTS xmip_transport (\
     id INTEGER PRIMARY KEY, \
@@ -208,7 +210,10 @@ impl Transport for SqliteTransport {
     /// Insert the bytes as one row addressed to `target`.
     fn send_from(&self, target: &str, outgoing: transport::Outgoing<'_>) -> Result<()> {
         let bytes: &[u8] = &outgoing.gather()?;
-        let connection = self.open()?;
+        let mut connection = self.open()?;
+        if let Some(key) = outgoing.key() {
+            return delivery::deliver(&mut connection, target, key, bytes);
+        }
         connection
             .execute(INSERT, params![target, bytes])
             .map_err(|error| engine_error(&error))?;
