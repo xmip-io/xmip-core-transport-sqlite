@@ -212,7 +212,7 @@ impl Transport for SqliteTransport {
         let bytes: &[u8] = &outgoing.gather()?;
         let mut connection = self.open()?;
         if let Some(key) = outgoing.key() {
-            return delivery::deliver(&mut connection, target, key, bytes);
+            return delivery::deliver(&mut connection, target, key, bytes, &outgoing);
         }
         connection
             .execute(INSERT, params![target, bytes])

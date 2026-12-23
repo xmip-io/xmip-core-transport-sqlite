@@ -18,7 +18,13 @@ const MATCHES: &str = "SELECT EXISTS (
     WHERE id = row_id AND target = ?2 AND payload = ?3
 ) FROM xmip_delivery WHERE journey = ?1";
 
-pub(super) fn deliver(db: &mut Connection, target: &str, key: &str, bytes: &[u8]) -> Result<()> {
+pub(super) fn deliver(
+    db: &mut Connection,
+    target: &str,
+    key: &str,
+    bytes: &[u8],
+    outgoing: &transport::Outgoing<'_>,
+) -> Result<()> {
     if key.is_empty() {
         return Err(TransportError {
             message: "Empty SQLite delivery key".into(),
@@ -53,7 +59,10 @@ pub(super) fn deliver(db: &mut Connection, target: &str, key: &str, bytes: &[u8]
         params![key, tx.last_insert_rowid()],
     )
     .map_err(|error| engine_error(&error))?;
-    tx.commit().map_err(|error| engine_error(&error))
+    tx.commit().map_err(|error| {
+        outgoing.report(transport::outgoing::Delivery::Unconfirmed);
+        engine_error(&error)
+    })
 }
 
 #[cfg(test)]
