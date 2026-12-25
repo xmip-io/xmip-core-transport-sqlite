@@ -61,7 +61,9 @@ pub fn arrivals(
         .zip(acknowledgements)
         .map(|((id, payload), acknowledgement)| {
             let told = refused.remembering(id, stamp(&payload), acknowledgement);
-            Arrived::whole(origin_of(origin, id), payload, told).detected()
+            Arrived::whole(origin_of(origin, id), payload, told)
+                .with_record(&["sqlite", origin, &id.to_string()])
+                .detected()
         })
         .collect()
 }
