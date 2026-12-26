@@ -14,6 +14,13 @@
 //! receive hands it on again while it is unchanged. A failed row is left
 //! unclaimed for the next receive. A row whose verdict never comes is not
 //! claimed.
+//!
+//! No row is a durable record to Receive (`Arrived::with_record`): SQLite gives
+//! the id of a deleted last row to the next one, a file made anew counts from
+//! one, and an operator may unclaim a row to have it received again. Until
+//! 2026-12-25 the id was the record, and such a row was accepted and dropped.
+//! A row published by a node that died before claiming it is received again:
+//! delivery is at least once.
 
 use std::fmt::NumBuffer;
 
@@ -61,9 +68,7 @@ pub fn arrivals(
         .zip(acknowledgements)
         .map(|((id, payload), acknowledgement)| {
             let told = refused.remembering(id, stamp(&payload), acknowledgement);
-            Arrived::whole(origin_of(origin, id), payload, told)
-                .with_record(&["sqlite", origin, &id.to_string()])
-                .detected()
+            Arrived::whole(origin_of(origin, id), payload, told).detected()
         })
         .collect()
 }

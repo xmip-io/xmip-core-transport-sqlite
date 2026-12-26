@@ -32,6 +32,8 @@ A row is consumed only after the runtime's whole receive cycle. A receive reads 
 
 Two nodes polling one file may therefore both read a row until one accepts it; the second's claim finds nothing left.
 
+A node that dies after its Ledger has the Message and before the row is claimed leaves the row unclaimed, and it is received again: a receive is at least once. The row's id is no record of what was received (`Arrived::with_record`): SQLite gives a deleted last row's id to the next one, and a file made anew counts from one. Until 2026-12-25 it was, and a row under an id already seen was claimed and lost.
+
 ## Security
 
 - **The wire.** The host's, both ways: the file, protected by the file system's permissions and the accounts that may open it.

@@ -428,6 +428,29 @@ mod tests {
     }
 
     #[test]
+    fn a_row_id_used_again_names_a_new_arrival_and_no_record() {
+        let (_folder, dir) = scratch("reused");
+        let queue = SqliteTransport::new(dir.join("inbox.sqlite"));
+        let next = || {
+            let arrived = queue.receive().expect("receiving").remove(0);
+            let record = arrived.source_record();
+            (arrived.taken().expect("taken"), record)
+        };
+        queue.send("orders", b"first").expect("sending");
+        let (first, record) = next();
+        assert_eq!(record, None);
+        // Housekeeping deletes the last row, and SQLite gives its id again.
+        let connection = queue.open().expect("open");
+        connection
+            .execute("DELETE FROM xmip_transport", [])
+            .expect("emptied");
+        queue.send("orders", b"second").expect("sending");
+        let (second, record) = next();
+        assert_eq!(second.origin_uri, first.origin_uri);
+        assert_eq!((second.bytes.as_slice(), record), (&b"second"[..], None));
+    }
+
+    #[test]
     fn a_receive_filtered_on_a_target_leaves_the_other_rows_unclaimed() {
         let (_folder, dir) = scratch("only");
         let path = dir.join("inbox.sqlite");
