@@ -207,6 +207,10 @@ impl Transport for SqliteTransport {
         transport::Sending::Gathered("an INSERT binds the body as one value")
     }
 
+    fn taking(&self) -> transport::Taking {
+        transport::Taking::Whole("a query hands its column's value over whole")
+    }
+
     /// Insert the bytes as one row addressed to `target`.
     fn send_from(&self, target: &str, outgoing: transport::Outgoing<'_>) -> Result<()> {
         let bytes: &[u8] = &outgoing.gather()?;
