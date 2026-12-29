@@ -48,6 +48,7 @@ pub fn arrivals(
     rows: Vec<(i64, Vec<u8>)>,
     refused: &RefusedRows,
     origin: &str,
+    database: &str,
 ) -> Vec<Arrived> {
     let rows = refused.sift(rows, |(id, _)| id, |(_, payload)| Some(stamp(payload)));
     let ids: Vec<i64> = rows.iter().map(|(id, _)| *id).collect();
@@ -68,7 +69,10 @@ pub fn arrivals(
         .zip(acknowledgements)
         .map(|((id, payload), acknowledgement)| {
             let told = refused.remembering(id, stamp(&payload), acknowledgement);
-            Arrived::whole(origin_of(origin, id), payload, told).detected()
+            Arrived::whole(origin_of(origin, id), payload, told)
+                .detected()
+                .database(None, database)
+                .row(id.to_string())
         })
         .collect()
 }

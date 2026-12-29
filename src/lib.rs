@@ -171,6 +171,7 @@ impl SqliteTransport {
             rows,
             &self.refused,
             &self.origin(),
+            &self.path.to_string_lossy(),
         ))
     }
 }
